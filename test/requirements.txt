@@ -1,0 +1,4 @@
+-r ../server/api/requirements.txt
+httpx
+pandas>=2
+matplotlib

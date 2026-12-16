@@ -1,69 +1,35 @@
+import sys
+
 import pandas as pd
 
-CSV_FILE = "weather-endurance.csv"
-OUTPUT_FILE = "weather-clean.csv"
+FIELDS = ["battery_percent", "battery_voltage", "humidity", "pressure_hpa", "rssi", "temperature_f"]
+ALIASES = {"temperature": "temperature_f", "pressure": "pressure_hpa"}
 
-# Load InfluxDB annotated CSV
-df = pd.read_csv(
-    CSV_FILE,
-    comment="#"
-)
 
-# Remove any unnamed columns
-df = df.loc[:, ~df.columns.str.startswith("Unnamed")]
+def clean(path):
+    df = pd.read_csv(path, comment="#", low_memory=False)
+    df["_time"] = pd.to_datetime(df["_time"], format="ISO8601", errors="coerce", utc=True)
+    df = df.dropna(subset=["_time"])
+    if "device" in df and df.device.nunique() > 1:
+        raise ValueError("Export one device at a time")
+    if "_field" in df:
+        df["_value"] = pd.to_numeric(df["_value"], errors="coerce")
+        df = df.pivot_table(index="_time", columns="_field", values="_value", aggfunc="first")
+    else:
+        df = df.set_index("_time")
+    for old, new in ALIASES.items():
+        if old in df:
+            df[new] = df[new].fillna(df[old]) if new in df else df[old]
+    missing = set(FIELDS).difference(df.columns)
+    if missing:
+        raise ValueError(f"Missing fields: {sorted(missing)}")
+    result = df[FIELDS].apply(pd.to_numeric, errors="coerce").dropna(how="all")
+    if result.empty:
+        raise ValueError("No valid measurements")
+    result.columns.name = None
+    return result.groupby(level=0).first().sort_index()
 
-# Show which fields exist in the export
-print("\n--- FIELDS FOUND ---")
-print(df["_field"].value_counts())
 
-# Parse timestamps
-df["_time"] = pd.to_datetime(
-    df["_time"],
-    format="ISO8601",
-    errors="coerce",
-    utc=True
-)
-
-# Remove repeated header rows / invalid timestamp rows
-df = df.dropna(subset=["_time"])
-
-# Convert values to numeric
-df["_value"] = pd.to_numeric(
-    df["_value"],
-    errors="coerce"
-)
-
-# Remove invalid values
-df = df.dropna(subset=["_value"])
-
-# Reshape from long format:
-# time | field | value
-#
-# into wide format:
-# time | temperature | humidity | pressure | etc.
-weather = (
-    df.pivot_table(
-        index="_time",
-        columns="_field",
-        values="_value",
-        aggfunc="first"
-    )
-    .sort_index()
-)
-
-# Remove pandas' column-axis label
-weather.columns.name = None
-
-print("\n--- COLUMNS ---")
-print(weather.columns.tolist())
-
-print("\n--- DATA TYPES ---")
-print(weather.dtypes)
-
-print("\n--- SHAPE ---")
-print(weather.shape)
-
-# Save cleaned dataset
-weather.to_csv(OUTPUT_FILE)
-
-print(f"\nSaved cleaned dataset to: {OUTPUT_FILE}")
+if __name__ == "__main__":
+    source = sys.argv[1] if len(sys.argv) > 1 else "weather-endurance.csv"
+    clean(source).to_csv("weather-clean.csv")

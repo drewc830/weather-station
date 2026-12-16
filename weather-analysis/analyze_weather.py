@@ -10,6 +10,7 @@ CSV_FILE = "weather-clean.csv"
 weather = pd.read_csv(
     CSV_FILE,
     parse_dates=["_time"],
+    date_format="ISO8601",
     index_col="_time"
 )
 
@@ -33,7 +34,7 @@ a = 17.625
 b = 243.04
 
 gamma = (
-    np.log(weather["humidity"] / 100.0)
+    np.log(weather["humidity"].where(weather["humidity"] > 0) / 100.0)
     + (a * temp_c) / (b + temp_c)
 )
 

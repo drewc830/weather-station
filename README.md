@@ -118,22 +118,20 @@ FastAPI receives HTTP POST requests from the ESP32 and writes the measurements t
 
 ## Configuration
 
-Wi-Fi credentials are stored separately from the main source code and are not included in the repository.
+1. Copy `server/.env.example` to `server/.env`. Use distinct, randomly generated hex secrets. For a fresh installation start InfluxDB and Grafana first with `docker compose up -d influxdb grafana` from `server/`. Give INFLUX_TOKEN a temporary nonempty placeholder for this step. Create a write-only token for the weather bucket in InfluxDB, replace INFLUX_TOKEN, then run `docker compose up -d --build`.
+2. Existing volumes retain their credentials. Rotate any previously committed credentials in the services themselves and update the environment file. Keep the old database volume. Update Grafana queries for temperature_f and pressure_hpa, including historical temperature and pressure where needed.
+3. Copy `include/secrets.example.h` to `include/secrets.h`. Set Wi-Fi, the /weather URL and the same STATION_API_KEY as the API. Build with `pio run`. Deploy both ends together. Old payload names are accepted with the X-API-Key header. Older firmware without the header gets HTTP 401.
+4. Keep ports on a trusted private network. HTTP carries the key in cleartext. Use a TLS gateway for untrusted networks. For the Linux demo hotspot set HOTSPOT_PASSWORD before creating the profile. Update existing NetworkManager profiles separately.
 
-Create:
+## Verification and analysis
 
-```text
-src/secrets.h
-```
+Install `python -m pip install -r test/requirements.txt` in a virtual environment and run `python -m unittest discover -s test` from the repository root. Tests mock database writes.
 
-with:
+From a separate output directory, run the following scripts by path in order. They overwrite results in the current directory.
 
-```cpp
-const char* ssid = "YOUR_WIFI_NAME";
-const char* password = "YOUR_WIFI_PASSWORD";
-```
-
-The file is excluded from Git using `.gitignore`.
+1. `pre-processing.py path/to/export.csv` accepts long or wide single-device InfluxDB data.
+2. `analyze_weather.py` calculates minute values and UTC daily summaries.
+3. `plot_weather.py` produces six PNG charts.
 
 ## Repository Structure
 
