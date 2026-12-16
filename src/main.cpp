@@ -103,15 +103,10 @@ void postWeather(
         return;
     }
 
-    HTTPClient http;
-
-    http.begin(serverUrl);
-    http.addHeader("Content-Type", "application/json");
-      
     String json = "{";
-    json += "\"temperature\":" + String(temperature, 1) + ",";
+    json += "\"temperature_f\":" + String(temperature, 1) + ",";
     json += "\"humidity\":" + String(humidity, 1) + ",";
-    json += "\"pressure\":" + String(pressure, 1) + ",";
+    json += "\"pressure_hpa\":" + String(pressure, 1) + ",";
     json += "\"rssi\":" + String(rssi) + ",";
     json += "\"battery_voltage\":" + String(batteryVoltage, 2) + ",";
     json += "\"battery_percent\":" + String(batteryPercent, 1);
@@ -120,20 +115,33 @@ void postWeather(
     Serial.print("POST JSON: ");
     Serial.println(json);
 
-    int responseCode = http.POST(json);
+    auto sendOnce = [&json]() -> int {
+        HTTPClient http;
 
-    Serial.print("POST response: ");
-    Serial.println(responseCode);
+        if (!http.begin(serverUrl)) {
+            Serial.println("Invalid server URL");
+            return 0;
+        }
+        http.setConnectTimeout(4000);
+        http.setTimeout(5000);
+        http.addHeader("X-API-Key", stationApiKey);
+        http.addHeader("Content-Type", "application/json");
+        int status = http.POST(json);
+        http.end();
+        return status;
+    };
 
-    if (responseCode > 0) {
-        Serial.print("Response body: ");
-        Serial.println(http.getString());
-    } else {
-        Serial.print("POST error: ");
-        Serial.println(http.errorToString(responseCode));
+    int responseCode = sendOnce();
+    // A read timeout may follow a completed write. Retry only failed connections.
+    if (responseCode == HTTPC_ERROR_CONNECTION_REFUSED) {
+        delay(500);
+        responseCode = sendOnce();
     }
-
-    http.end();
+    if (responseCode < 200 || responseCode >= 300) {
+        Serial.printf("Upload failed (%d)\n", responseCode);
+    } else {
+        Serial.println("Upload accepted.");
+    }
 }
 
 //sleep function to limit power consumption
@@ -250,6 +258,14 @@ void loop() {
         batteryVoltage,
         batteryPercent
     );
+    if (!isfinite(temperatureF) || !isfinite(humidity) || !isfinite(pressure) ||
+        !isfinite(batteryVoltage) || temperatureF < -40 || temperatureF > 185 ||
+        humidity < 0 || humidity > 100 || pressure < 300 || pressure > 1100 ||
+        batteryVoltage <= 0 || batteryVoltage > 5) {
+        Serial.println("Invalid measurement, skipping upload.");
+        enterDeepSleep();
+        return;
+    }
     //push data to server
     postWeather(
         temperatureF,

@@ -10,10 +10,10 @@ services:
     environment:
       DOCKER_INFLUXDB_INIT_MODE: setup
       DOCKER_INFLUXDB_INIT_USERNAME: admin
-      DOCKER_INFLUXDB_INIT_PASSWORD: nodal-demo-password
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_PASSWORD:?required}
       DOCKER_INFLUXDB_INIT_ORG: nodal
       DOCKER_INFLUXDB_INIT_BUCKET: weather
-      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: nodal-demo-influx-token
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_ADMIN_TOKEN:?required}
 
   grafana:
     image: grafana/grafana:latest
@@ -25,7 +25,7 @@ services:
       - grafana-data:/var/lib/grafana
     environment:
       GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: nodal-demo-password
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?required}
     depends_on:
       - influxdb
 
@@ -36,8 +36,9 @@ services:
     ports:
       - "8000:8000"
     environment:
+      STATION_API_KEY: ${STATION_API_KEY:?required}
       INFLUX_URL: http://influxdb:8086
-      INFLUX_TOKEN: nodal-demo-influx-token
+      INFLUX_TOKEN: ${INFLUX_TOKEN:?required}
       INFLUX_ORG: nodal
       INFLUX_BUCKET: weather
     depends_on:

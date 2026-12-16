@@ -4,7 +4,6 @@ set -euo pipefail
 INTERFACE="wlp3s0"
 HOTSPOT="WeatherStationDemo"
 SSID="Nodal-Demo"
-PASSWORD="NodalDemo123"
 NORMAL_WIFI="UCO_SECURE"
 
 is_running() {
@@ -13,6 +12,7 @@ is_running() {
 }
 
 create_hotspot() {
+    : "${HOTSPOT_PASSWORD:?Set HOTSPOT_PASSWORD to create the hotspot}"
     echo "Creating hotspot profile..."
 
     sudo nmcli connection add \
@@ -27,7 +27,7 @@ create_hotspot() {
         802-11-wireless.band bg \
         802-11-wireless.channel 6 \
         802-11-wireless-security.key-mgmt wpa-psk \
-        802-11-wireless-security.psk "$PASSWORD" \
+        802-11-wireless-security.psk "$HOTSPOT_PASSWORD" \
         ipv4.method shared \
         ipv6.method disabled
 }

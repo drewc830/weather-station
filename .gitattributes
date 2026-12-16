@@ -1,0 +1,2 @@
+*.sh text eol=lf
+"older versions/*.cpp" -text whitespace=cr-at-eol

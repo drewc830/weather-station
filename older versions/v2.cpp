@@ -11,8 +11,8 @@
 #define SLEEP_TIME_SEC 60
 #define BATTERY_PIN 34
 
-const char* ssid = "YOUR_WIFI_NAME";
-const char* password = "YOUR_WIFI_PASSWORD";
+const char* ssid = "CONFIGURE_LOCALLY";
+const char* password = "CONFIGURE_LOCALLY";
 
 const char* serverUrl = "http://192.168.0.67:8000/weather";
 
