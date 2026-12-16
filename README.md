@@ -17,9 +17,9 @@ The project was designed as a modular sensor platform rather than a single-purpo
 ## System Architecture
 
 ```text
-BME280 â”€â”€I2Câ”€â”€â–º ESP32 â”€â”€Wi-Fi / HTTPâ”€â”€â–º FastAPI â”€â”€â–º InfluxDB â”€â”€â–º Grafana
-                   â–²
-                   â”‚
+BME280 ──I2C──► ESP32 ──Wi-Fi / HTTP──► FastAPI ──► InfluxDB ──► Grafana
+                   ▲
+                   │
             Battery Monitoring
 ```
 
@@ -145,19 +145,19 @@ From a separate output directory, run the following scripts by path in order. Th
 
 ```text
 weather-station/
-â”œâ”€â”€ src/
-â”‚   â””â”€â”€ main.cpp
-â”œâ”€â”€ include/
-â”œâ”€â”€ lib/
-â”œâ”€â”€ test/
-â”œâ”€â”€ hardware/
-â”‚   â””â”€â”€ enclosure/
-â”œâ”€â”€ images/
-â”œâ”€â”€ docs/
-â”œâ”€â”€ older versions/
-â”œâ”€â”€ platformio.ini
-â”œâ”€â”€ .gitignore
-â””â”€â”€ README.md
+├── src/
+│   └── main.cpp
+├── include/
+├── lib/
+├── test/
+├── hardware/
+│   └── enclosure/
+├── images/
+├── docs/
+├── older versions/
+├── platformio.ini
+├── .gitignore
+└── README.md
 ```
 
 ### `src/`
