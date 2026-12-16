@@ -4,10 +4,11 @@ After=network.target docker.service
 Requires=docker.service
 
 [Service]
-User=root
-WorkingDirectory=/root/weather-api
-Environment="PATH=/root/weather-api/venv/bin"
-ExecStart=/root/weather-api/venv/bin/uvicorn app:app --host 0.0.0.0 --port 8000
+User=weather-api
+EnvironmentFile=/etc/weather-api.env
+WorkingDirectory=/opt/weather-api/current
+Environment="PATH=/opt/weather-api/current/venv/bin"
+ExecStart=/opt/weather-api/current/venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000
 Restart=always
 RestartSec=5
 

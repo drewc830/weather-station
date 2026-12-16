@@ -11,7 +11,7 @@ services:
       DOCKER_INFLUXDB_INIT_MODE: setup
       DOCKER_INFLUXDB_INIT_USERNAME: admin
       DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_PASSWORD:?required}
-      DOCKER_INFLUXDB_INIT_ORG: nodal
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUX_ORG:-nodal}
       DOCKER_INFLUXDB_INIT_BUCKET: weather
       DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_ADMIN_TOKEN:?required}
 
@@ -39,7 +39,7 @@ services:
       STATION_API_KEY: ${STATION_API_KEY:?required}
       INFLUX_URL: http://influxdb:8086
       INFLUX_TOKEN: ${INFLUX_TOKEN:?required}
-      INFLUX_ORG: nodal
+      INFLUX_ORG: ${INFLUX_ORG:-nodal}
       INFLUX_BUCKET: weather
     depends_on:
       - influxdb

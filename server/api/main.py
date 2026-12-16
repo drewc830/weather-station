@@ -1,20 +1,34 @@
 import os
+from contextlib import asynccontextmanager
 from secrets import compare_digest
+from typing import Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from influxdb_client import InfluxDBClient, Point
 from influxdb_client.client.write_api import SYNCHRONOUS
+from starlette.concurrency import run_in_threadpool
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
-app = FastAPI()
-api_key = os.environ["STATION_API_KEY"].encode()
-if not api_key:
-    raise RuntimeError("STATION_API_KEY is required")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    key = os.environ["STATION_API_KEY"].encode()
+    token = os.environ["INFLUX_TOKEN"]
+    if not key or not token:
+        raise RuntimeError("Station key and InfluxDB token are required")
+    app.state.key = key
+    app.state.allow_legacy = os.getenv("ALLOW_LEGACY_UPLOADS") == "1"
+    app.state.bucket = os.environ["INFLUX_BUCKET"]
+    app.state.org = os.environ["INFLUX_ORG"]
+    with InfluxDBClient(
+        url=os.environ["INFLUX_URL"], token=token, org=app.state.org
+    ) as client:
+        with client.write_api(write_options=SYNCHRONOUS) as writer:
+            app.state.writer = writer
+            yield
 
 
-def authenticate(x_api_key: str = Header(default="")):
-    if not compare_digest(x_api_key.encode(), api_key):
-        raise HTTPException(status_code=401, detail="Invalid station key")
+app = FastAPI(lifespan=lifespan)
 
 
 class WeatherReading(BaseModel):
@@ -37,17 +51,23 @@ def health():
     return {"status": "ok"}
 
 
-@app.post("/weather", dependencies=[Depends(authenticate)])
-def receive_weather(reading: WeatherReading):
-    point = Point("weather")
+@app.post("/weather")
+async def receive_weather(
+    request: Request, reading: WeatherReading, x_api_key: Optional[str] = Header(default=None)
+):
+    state = request.app.state
+    if x_api_key is None and state.allow_legacy:
+        payload = await request.json()
+        if "temperature" not in payload or "pressure" not in payload:
+            raise HTTPException(status_code=401, detail="Station key required")
+    elif not compare_digest((x_api_key or "").encode(), state.key):
+        raise HTTPException(status_code=401, detail="Invalid station key")
+
+    point = Point("weather").tag("device", "esp32-garage")
     for name, value in reading.model_dump().items():
         point.field(name, value)
 
-    with InfluxDBClient(
-        url=os.environ["INFLUX_URL"],
-        token=os.environ["INFLUX_TOKEN"],
-        org=os.environ["INFLUX_ORG"],
-    ) as client:
-        writer = client.write_api(write_options=SYNCHRONOUS)
-        writer.write(bucket=os.environ["INFLUX_BUCKET"], record=point)
+    await run_in_threadpool(
+        state.writer.write, bucket=state.bucket, org=state.org, record=point
+    )
     return {"status": "ok"}

@@ -104,9 +104,9 @@ void postWeather(
     }
 
     String json = "{";
-    json += "\"temperature_f\":" + String(temperature, 1) + ",";
+    json += "\"temperature\":" + String(temperature, 1) + ",";
     json += "\"humidity\":" + String(humidity, 1) + ",";
-    json += "\"pressure_hpa\":" + String(pressure, 1) + ",";
+    json += "\"pressure\":" + String(pressure, 1) + ",";
     json += "\"rssi\":" + String(rssi) + ",";
     json += "\"battery_voltage\":" + String(batteryVoltage, 2) + ",";
     json += "\"battery_percent\":" + String(batteryPercent, 1);
