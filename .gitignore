@@ -24,3 +24,9 @@ Thumbs.db
 
 include/secrets.h.laptop
 *.env
+
+# Local station exports and reproducible analysis outputs
+/weather-*.csv
+/weather-analysis/weather-analysis.csv
+/weather-analysis/weather-clean.csv
+/weather-analysis/daily-summary.csv

@@ -25,7 +25,7 @@ class Recorder(BaseHTTPRequestHandler):
         pass
 
 
-class CT106(unittest.TestCase):
+class IngestionTests(unittest.TestCase):
     def test_wire_format(self):
         server = HTTPServer(("127.0.0.1", 0), Recorder)
         server.writes = []
