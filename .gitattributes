@@ -1,2 +1,4 @@
 *.sh text eol=lf
 "older versions/*.cpp" -text whitespace=cr-at-eol
+*.service text eol=lf
+*.py text eol=lf
